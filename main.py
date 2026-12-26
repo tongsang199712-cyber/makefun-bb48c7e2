@@ -1,10 +1,12 @@
 """Hourly Solana paper bot A: trend-plus-dip (bars-replay/v1).
 
-Ranks symbols each hourly bar by EMA trend (10h vs 40h), 5h momentum and
-distance below the 20h high; a shallow dip inside an uptrend scores best,
-a deep dip is treated as a breakdown. Holds up to 3 names with hysteresis,
-exits on broken trend, a 7% stop or a 20% take-profit. Deterministic,
-paper money only, standard library plus the vendored makefun_bars shim.
+Each hourly bar, symbols are ranked by EMA trend (10h vs 40h), 5h
+momentum and distance below the 20h high. A shallow dip inside an
+uptrend scores best; a deep dip is treated as a breakdown. At most
+3 names are held, with hysteresis on entry/exit scores. Exits fire
+on a broken trend, a 7% stop or a 20% take-profit. The bot is
+deterministic, paper-money only, and uses only the standard library
+plus the vendored makefun_bars shim.
 """
 import os
 import sys
@@ -78,7 +80,7 @@ def on_batch(state, batch):
         value = state.value(symbol, holding.qty)
         pnl = (value / holding.cost - 1.0) if holding.cost > 0 else 0.0
         score = scores.get(symbol)
-        cooled = state.seq - last_trade_seq.get(symbol, -99) >= 2
+        cooled = state.seq - last_trade_seq.get(symbol, -99) >= 2  # 2-bar exit cooldown
         if pnl <= STOP_LOSS or pnl >= TAKE_PROFIT or (cooled and score is not None and score < SELL_SCORE):
             orders.append({"side": "sell", "symbol": symbol, "qty": holding.qty,
                            "max_slippage_bps": SLIPPAGE_BPS})
